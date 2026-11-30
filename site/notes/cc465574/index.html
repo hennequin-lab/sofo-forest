@@ -3,7 +3,7 @@
 the <strong>tangent</strong>, not the parameters:</p>
 <pre><code class="language-ocaml"><span class="hl-keyword">let</span> (loss_lanes<span class="hl-punctuation">,</span> c)<span class="hl-punctuation">,</span> ggn <span class="hl-operator">=</span>
   <span class="hl-constant">Rune</span><span class="hl-punctuation">.</span>vmap
-    ~axis<span class="hl-punctuation">:</span><span class="hl-constant">Sofo_axis</span><span class="hl-punctuation">.</span>directions
+    ~axis<span class="hl-punctuation">:</span><span class="hl-constant">Observe</span><span class="hl-punctuation">.</span>directions
     <span class="hl-constant">Nx</span><span class="hl-punctuation">.</span><span class="hl-constant">Ptree</span><span class="hl-punctuation">.</span>(params <span class="hl-operator">@-&gt;</span> returns (pair (pair tensor tensor) tensor))
     (<span class="hl-keyword">fun</span> theta <span class="hl-operator">-&gt;</span>
        <span class="hl-constant">Rune</span><span class="hl-punctuation">.</span><span class="hl-constant">Total</span><span class="hl-punctuation">.</span>collect total ~init<span class="hl-punctuation">:</span>(zeros float64 [| k<span class="hl-punctuation">;</span> k |]) (<span class="hl-keyword">fun</span> <span class="hl-constant">()</span> <span class="hl-operator">-&gt;</span>

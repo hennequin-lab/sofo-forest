@@ -26,7 +26,7 @@ $tilde(G) z = C$ up to damping, and $Theta z$ is the parameter-space displacemen
 ([[5983702c|The damped k×k solve is the whole update]]).
 
 What is *not* done matters as much. There is no backward pass through the model, no
-$P times P$ Hessian, no $P times P$ Jacobian, and no tape over the horizon. The
+$P times P$ Hessian, no $d times P$ Jacobian, and no tape over the horizon. The
 sketch is one forward pass with $k$ tangent lanes
 ([[cc465574|Batched JVPs carry k tangents through one pass]]), and the curvature is
 assembled from blocks $Y^top H Y$ that little losses mark
@@ -38,7 +38,7 @@ only matrix the iteration factorizes is $128 times 128$.
 | quantity | shape | cost |
 | --- | --- | --- |
 | $Theta$ | $P times k$ | one normal draw per float leaf |
-| $Y$ | $k times d$ per prediction | batched forward mode |
+| $Y = J Theta$ | $d times k$ per prediction | batched forward mode |
 | $C$ | $k$ | the tangent of the scalar loss |
 | $tilde(G)$ | $k times k$ | one block per mark |
 | $z$ | $k$ | eager $O(k^3)$ solve |
