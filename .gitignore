@@ -1,0 +1,7 @@
+# build caches
+.eg/cache/
+src/_build/
+src/*.log
+
+# editor / OS noise
+.DS_Store

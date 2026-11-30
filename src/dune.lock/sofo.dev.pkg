@@ -1,0 +1,14 @@
+(version dev)
+
+(build
+ (all_platforms ((dune))))
+
+(depends
+ (all_platforms
+  (ocaml dune base cmdargs cmdliner nx ppx_ptree rune stdio)))
+
+(source
+ (fetch
+  (url file:///home/hennequi/code/modern/murder)))
+
+(dev)
