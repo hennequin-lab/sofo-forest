@@ -49,7 +49,7 @@ eg build --full --vault .
 ```
 
 The run takes about a minute on the host: 600 compiled SOFO iterations at
-$k = 128$, 2000 Adam iterations at $\mathrm{lr} = 10^{-3}$, a fixed validation
+$k = 128$, 2000 Adam iterations at `lr = 1e-3`, a fixed validation
 batch of 1024 snippets, and the curvature spectra at five checkpoints. Every figure
 is a vector SVG with transparent paper and `currentColor` ink, so `eg build` inlines
 it into the note page and it adapts to both the dark and light themes.
