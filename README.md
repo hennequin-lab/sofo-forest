@@ -77,7 +77,7 @@ One map, one gallery, one index and six trails:
 | the implementation | `impl` | `Sketch.run, walked through` (`5d173704`) |
 | recurrences and Lorenz | `rnn` | `The Lorenz endpoint task` (`e93ffbb2`) |
 
-70 notes, 435 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
+70 notes, 436 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
 batched-JVP primer, the GGN and its little-loss marks, the argument that SOFO suits
 long-horizon RNNs, the Rune primitives that make the implementation possible (and
 the JAX contrast), the driver's lanes, totals and custom effect, and a walk-through
