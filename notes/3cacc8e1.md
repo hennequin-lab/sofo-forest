@@ -40,7 +40,7 @@ the SVD solve, the damping, the lane contraction and the parameter shift togethe
 The identity also says what "exact" means for a nonlinear loss. The sketch is exact
 for the quadratic model inside the subspace, not for the loss; the loss's cubic and
 higher terms are what the model misses, and
-the model figure above shows the miss growing
+the model figure in this note shows the miss growing
 with the step multiplier. The Newton path's relative model error is small near the
 step and grows away from it, which is the regime the algorithm uses.
 

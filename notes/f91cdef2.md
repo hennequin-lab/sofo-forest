@@ -41,8 +41,7 @@ let forward ~horizon theta x0 =
 
 The rows are zeros because the step ignores them; they exist to give the scan a
 length. The result is the state at step 31, and the objective is
-`Sofo.mse ~w:(1/horizon) ~target:xf pred`. The weight is a constant scaling of the
-loss and of its curvature ([[be8dd3fd|Mean squared error has constant curvature]]).
+`Sofo.mse ~w:(scalar_like pred Float.(1. /. of_int horizon)) ~target:xf pred`. The weight is a constant scaling of the loss and of its curvature ([[be8dd3fd|Mean squared error has constant curvature]]).
 
 Two properties of the step matter for the sketch. Its only nonlinearity is `relu`,
 which is piecewise linear, so the tangent of a step is a step with the same active

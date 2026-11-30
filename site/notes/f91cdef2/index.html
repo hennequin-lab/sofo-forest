@@ -25,8 +25,7 @@ the carry and no per-step output:</p>
 </code></pre>
 <p>The rows are zeros because the step ignores them; they exist to give the scan a
 length. The result is the state at step 31, and the objective is
-<code>Sofo.mse ~w:(1/horizon) ~target:xf pred</code>. The weight is a constant scaling of the
-loss and of its curvature (<a class="wikilink" href="/sofo-forest/notes/be8dd3fd/">Mean squared error has constant curvature</a>).</p>
+<code>Sofo.mse ~w:(scalar_like pred Float.(1. /. of_int horizon)) ~target:xf pred</code>. The weight is a constant scaling of the loss and of its curvature (<a class="wikilink" href="/sofo-forest/notes/be8dd3fd/">Mean squared error has constant curvature</a>).</p>
 <p>Two properties of the step matter for the sketch. Its only nonlinearity is <code>relu</code>,
 which is piecewise linear, so the tangent of a step is a step with the same active
 set; and its parameters enter linearly, so the tangent of the rollout is the
