@@ -17,7 +17,7 @@ c(theta + delta) = c(theta) + nabla c^top delta + 1/2 delta^top G delta.
 ```
 
 For a linear model under a mean squared error, $G$ is both the Hessian and the GGN
-([[e28dd9f2|The GGN is the Hessian of the linearised model]]). Put
+([[e28dd9f2|The GGN is the Hessian of the linearized model]]). Put
 $delta = epsilon Theta z$:
 
 ```typst
@@ -39,10 +39,10 @@ the SVD solve, the damping, the lane contraction and the parameter shift togethe
 
 The identity also says what "exact" means for a nonlinear loss. The sketch is exact
 for the quadratic model inside the subspace, not for the loss; the loss's cubic and
-higher terms are what the model misses, and
-the model figure in this note shows the miss growing
-with the step multiplier. The Newton path's relative model error is small near the
-step and grows away from it, which is the regime the algorithm uses.
+higher terms are what the model misses, and the figure below shows that error
+growing as the step is scaled past the Newton step. The Newton path's relative model
+error is small near the step and grows away from it, which is the regime the
+algorithm uses.
 
 ![The second-order model along the Newton path at the initial parameters of the Lorenz network. (a) The measured loss (solid) and the sketch's model (dashed); the dotted line is the full step. (b) The relative error of the model, which is small near the step and grows away from it.](figures/subspace-model.svg)
 

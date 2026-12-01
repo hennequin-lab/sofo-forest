@@ -11,8 +11,9 @@ generalized Gauss-Newton curvature along a random $k$-dimensional subspace of
 parameter space, solves a damped $k \times k$ system, and steps. The vault explains
 why that is a good idea, how forward mode measures it, how the Rune transformations
 express it, how the OCaml implementation is put together, and what it buys on the
-paper's Lorenz RNN task. Every code sample is a snippet of the library or of the
-Lorenz example, and every figure is drawn from a real training run.
+paper's Lorenz RNN task. The code samples are snippets of the library or of the
+Lorenz example, apart from a few short fragments there written out to show a shape,
+and every figure is drawn from a real training run.
 
 Published at <https://hennequin-lab.github.io/sofo-forest/>.
 

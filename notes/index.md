@@ -39,23 +39,33 @@ collected on [[775e9dc5|the gallery page]].
 
 ## The five ideas worth carrying away
 
-1. **Curvature along a random subspace is enough** ([[3c37e763|A sketch is a random subspace of parameter space]]).
-   A second-order step does not need the Hessian; it needs the Hessian's action
-   inside a $k$-dimensional subspace, and a random subspace is an unbiased sketch of it.
-2. **A little loss can mark its own curvature** ([[f9078548|A little loss knows its own curvature]]).
-   The model supplies the tangents $Y = J Theta$; the loss supplies the small matrix
-   $H$; the block $Y^top H Y$ is the GGN, accumulated without ever forming $J$.
-3. **Batched forward mode is the engine** ([[cc465574|Batched JVPs carry k tangents through one pass]]).
-   A named map around a JVP carries all $k$ directions through one primal pass, and
-   the tangent of the scalar loss is already the gradient sketch $C$.
+1. **Curvature along a random subspace is enough**
+   ([[3c37e763|A sketch is a random subspace of parameter space]]). A second-order
+   step does not need the Hessian; it needs the generalized Gauss-Newton action
+   inside a $k$-dimensional subspace, and a random subspace is an unbiased sketch of
+   it.
+2. **A little loss can mark its own curvature**
+   ([[f9078548|A little loss knows its own curvature]]). The model supplies the
+   tangents $Y = J Theta$; the loss supplies the small matrix $H$; the block
+   $Y^top H Y$ is the GGN, accumulated without ever forming $J$.
+3. **Batched forward mode is the engine**
+   ([[cc465574|Batched JVPs carry k tangents through one pass]]). A named map around
+   a JVP carries all $k$ directions through one primal pass, and the tangent of the
+   scalar loss is already the gradient sketch $C$.
 4. **Rune has the primitives JAX lacks** ([[8062e74e|What JAX would have made hard]]):
    a map whose lanes a rule can read, a write-only total that survives compilation,
    and a custom rule whose extent is a first-class dynamic scope.
-5. **The memory does not grow with the horizon** ([[63dae16a|Constant memory in the horizon]]),
-   which is what makes the method interesting for RNNs trained over long sequences
+5. **The memory does not grow with the horizon**
+   ([[63dae16a|Constant memory in the horizon]]), which is what makes the method
+   interesting for RNNs trained over long sequences
    ([[71c0ad89|Why SOFO suits long-horizon RNNs]]).
 
 ## Provenance
+
+The method and its Algorithm 1 are Yu, Xia, Ma, Lengyel and Hennequin,
+[Second-order forward-mode optimization of recurrent neural networks for
+neuroscience](https://openreview.net/forum?id=Pox8jNQOo5), NeurIPS 2024. The "paper"
+the notes cite is that one; [[63172539|the notation note]] has the full reference.
 
 The code samples are from `murder/packages/sofo` — `Sofo.Curv`, `observe`, `mse`,
 `sse`, `softmax_ce`, `sketch`, and `Sofo.Optim` — and from Raven's `rune` and `nx`.

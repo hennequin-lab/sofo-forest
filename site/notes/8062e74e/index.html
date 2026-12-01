@@ -25,9 +25,10 @@ traced code; a Python global or context variable is the closest thing, and neith
 part of the traced program's semantics.</p>
 <p><strong>The cache key.</strong> Rune's <code>jit</code> keys a program on the lane counts its trace asked
 about, so a function that reads lanes and one that does not are different programs.
-This is a deliberate departure from JAX, which keys on the whole axis environment
-(DIVERGENCES T4). It is what lets a mark ask <code>lane_count</code> without raising and without
-disabling compilation (<a class="wikilink" href="/sofo-forest/notes/0a034235/">Rune.jit caches per closure</a>).</p>
+JAX instead keys on the whole axis environment: the name and size of every enclosing
+named map, read or not. Rune's key is narrower, and that is what lets a mark ask
+<code>lane_count</code> without raising and without disabling compilation
+(<a class="wikilink" href="/sofo-forest/notes/0a034235/">Rune.jit caches per closure</a>).</p>
 <p>None of this says JAX cannot express batched JVPs — it can, and its <code>jvp</code> of <code>vmap</code>
 is excellent. The claim is narrower: SOFO's API, in which a loss is an ordinary
 scalar function that marks its own curvature, is a composition of Rune primitives

@@ -19,7 +19,7 @@ Forward mode's tangent work is proportional to <span class="eq-inline"><svg view
 pass a second program over the horizon, with its own memory access pattern and its
 own opportunities for numerical trouble; a forward tangent is the same program over
 a wider state. For a recurrent model, the latter is easier to compile and to batch,
-which is why the sketch's compiled program is one loop over the horizon rather than
+so the sketch's compiled program is one loop over the horizon rather than
 a forward loop plus a backward loop.</p>
 <p>The tape is not obsolete. For a single gradient, reverse mode is the right tool, and
 the Lorenz Adam baseline uses it (<a class="wikilink" href="/sofo-forest/notes/986f1bdf/">Adam on the same objective</a>). SOFO's

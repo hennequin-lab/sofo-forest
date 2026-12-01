@@ -8,7 +8,8 @@ program. So</p>
 <p>are different compiled functions even though <code>f</code> is the same. A step built inside a
 loop therefore recompiles — and, with <code>~beam</code>, re-runs its kernel search — on every
 iteration. <code>Sofo.Optim.update_jit</code> exists because of this: it builds the shift once
-and returns a function that replays it (<a class="wikilink" href="/sofo-forest/notes/5f59e24f/">The solve is eager, the sketch and shift compile</a>).</p>
+and returns a function that replays it
+(<a class="wikilink" href="/sofo-forest/notes/5f59e24f/">The solve is eager, the sketch and shift compile</a>).</p>
 <p>A replay is chosen by the call's key: the dtype, shape and placement of every
 argument, plus, for a trace that asked, the lane counts of the named maps around it.
 A new batch with the same shapes is the same key, so it is an input, not a retrace

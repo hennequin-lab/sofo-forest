@@ -21,8 +21,9 @@ of order $10^6$. A sketch is not a low-rank approximation in the sense of a few
 dominant eigenvalues; it is a compression of a curved problem, and the small
 eigenvalues are part of it.
 
-Second, the spectrum **shrinks** as the model fits. The top end falls from about 700
-to about 450 early in training and then flattens; the whole curve moves down. This is
+Second, the spectrum **shrinks** as the model fits. The top end falls from about
+$10^3$ to a few hundred within the first ten iterations, comes back up to about
+$480$ and then flattens near $450$; the whole curve moves down. This is
 the curvature of the loss at the current parameters, not a property of the
 architecture, and it is why an absolute damping that is right at initialization is
 too large later.
@@ -31,7 +32,7 @@ Third, the damping is doing real work. The run uses `Relative_from_top 1e-5`, so
 $gamma$ is about $10^(-5) s_max approx 4.5 times 10^(-3)$: every mode below that is
 suppressed in the solve. The smallest eigenvalues are more than an order of magnitude
 below the damping, so the effective rank of the step is well under 128 even though
-the sketch has 128 lanes. This is the intended behaviour — the poorly resolved
+the sketch has 128 lanes. This is the intended behavior — the poorly resolved
 directions are exactly the ones a finite batch and a random subspace get wrong
 ([[21e2f301|Damping is relative to the curvature]]) — and it is why the solve needs
 whitening: without it, the spectrum would be the draw's, not the curvature's
@@ -39,5 +40,5 @@ whitening: without it, the spectrum would be the draw's, not the curvature's
 
 The spectrum also explains why the pseudoinverse is a reasonable alternative
 ([[427a4141|Three ways to invert the damped spectrum]]): the bottom of the spectrum is
-small enough that an undamped inverse would amplify noise, and a soft threshold is
-what `Pseudoinverse` implements.
+small enough that an undamped inverse would amplify noise, and sending the
+unresolved end to zero is what `Pseudoinverse` does.

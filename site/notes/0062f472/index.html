@@ -48,12 +48,13 @@ and provides them in a form that fits the problem rather than the other way roun
 <p>The composition is the design: user code inside a JVP, inside a total, inside a
 named map. <a class="wikilink" href="/sofo-forest/notes/98c82330/">The sketch is four nested transformations</a> draws the stack,
 and <a class="wikilink" href="/sofo-forest/notes/5d173704/">Sketch.run, walked through</a> reads the twenty lines that build it.</p>
-<p>The less obvious half is what these primitives let the <em>user</em> ignore. A loss is
+<p>What matters as much is what these primitives let the <em>user</em> ignore. A loss is
 ordinary OCaml: it computes a scalar, calls <code>Sofo.mse</code> or <code>Sofo.observe</code>, and does
 not return a tuple, thread an accumulator, or take a batch of directions as an
 argument. The outer driver supplies the directions; the marks find them through a
 named map and a total. That is why the same <code>objective</code> trains under Adam, under a
-bare JVP, and under a sketch (<a class="wikilink" href="/sofo-forest/notes/51732c02/">Reverse mode outside forward mode still works</a>).</p>
+bare JVP, and under a sketch
+(<a class="wikilink" href="/sofo-forest/notes/51732c02/">Reverse mode outside forward mode still works</a>).</p>
 <p>Three notes carry the argument that this is easier than it would have been in JAX:
 <a class="wikilink" href="/sofo-forest/notes/daf4eb05/">vmap names its axis, so a rule can read its lanes</a>,
 <a class="wikilink" href="/sofo-forest/notes/a8825359/">A total is a write-only sum the compiler understands</a>, and

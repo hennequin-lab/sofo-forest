@@ -29,7 +29,7 @@ sketched curvature covers only the marked terms; the GGN will be too small in th
 directions that term curves. Second, a mark inside a function that was jitted
 <em>outside</em> a sketch is never made, because the mark is created when the loss is
 traced (<a class="wikilink" href="/sofo-forest/notes/d2bfda22/">Marks are made when the loss is traced</a>). <code>sketch_jit</code> traces the
-loss itself, which is why it does not have this problem.</p>
+loss itself, so it does not have this problem.</p>
 <p>The block is symmetrized before it is added, <code>(B + Bᵀ)/2</code>, so the accumulator is
 exactly symmetric up to rounding and a later eigendecomposition does not see a
 one-sided artifact.</p>

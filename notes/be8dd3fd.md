@@ -50,7 +50,8 @@ Constant curvature is why a linear model under a mean squared error is the natur
 test case: its loss is exactly quadratic in the parameters, so the sketch's
 second-order model is exact ([[3cacc8e1|The sketched GGN is exact on a quadratic]]).
 The Lorenz network uses the same packaged loss with a $1 slash "horizon"$ weight,
-which scales both the loss and its curvature ([[f91cdef2|The RNN in the Lorenz example]]).
+which scales both the loss and its curvature
+([[f91cdef2|The RNN in the Lorenz example]]).
 
 For a weighted loss the curvature is diagonal but not constant, which is the
 difference between `Curv.scale` and `Curv.diag`; the mean over a batch is the

@@ -53,9 +53,11 @@ let out = sketch_step ~key:state.Sofo.Optim.key ~aux data params in
 let params, state = update_step ~lr:0.3 ~damping:(`Relative_from_top 1e-5) state params out
 ```
 
-[[5d173704|Sketch.run, walked through]] opens the first call; [[2b61792b|Optim.state is a key and a counter]]
-explains why the loop threads one state; [[5f59e24f|The solve is eager, the sketch and shift compile]]
-explains the split. The measured instance is [[d48209f0|the Lorenz loop]]:
-600 iterations in about 35 seconds on the host, against 2000 Adam iterations in 6.6
-seconds, with a validation loss about two orders of magnitude lower
-([[522da868|Reading the Lorenz comparison]]).
+[[5d173704|Sketch.run, walked through]] opens the first call;
+[[2b61792b|Optim.state is a key and a counter]] explains why the loop threads one
+state; [[5f59e24f|The solve is eager, the sketch and shift compile]] explains the
+split. The measured instance is [[d48209f0|the Lorenz loop]]: 600 iterations in about
+35 seconds on the host, against 2000 Adam iterations in 6.3 seconds, with a
+validation loss about two orders of magnitude lower
+([[522da868|Reading the Lorenz comparison]], including the caveat that the wall-clock
+ratio is a property of this CPU host).

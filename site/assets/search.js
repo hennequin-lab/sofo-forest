@@ -36,7 +36,7 @@ const notes = [{"id":"c67926ee","title":"A Jacobian-vector product in one forwar
 {"id":"e26618ec","title":"Second order without backpropagation","url":"/sofo-forest/notes/e26618ec/","tags":["method"],"aliases":[]},
 {"id":"5d173704","title":"Sketch.run, walked through","url":"/sofo-forest/notes/5d173704/","tags":["impl"],"aliases":[]},
 {"id":"6215c4a6","title":"Softmax cross-entropy curvature is diag p − p pᵀ","url":"/sofo-forest/notes/6215c4a6/","tags":["ggn"],"aliases":[]},
-{"id":"e28dd9f2","title":"The GGN is the Hessian of the linearised model","url":"/sofo-forest/notes/e28dd9f2/","tags":["ggn"],"aliases":[]},
+{"id":"e28dd9f2","title":"The GGN is the Hessian of the linearized model","url":"/sofo-forest/notes/e28dd9f2/","tags":["ggn"],"aliases":[]},
 {"id":"93ba8679","title":"The Hessian is never formed","url":"/sofo-forest/notes/93ba8679/","tags":["jvp"],"aliases":[]},
 {"id":"e93ffbb2","title":"The Lorenz endpoint task","url":"/sofo-forest/notes/e93ffbb2/","tags":["rnn"],"aliases":[]},
 {"id":"f91cdef2","title":"The RNN in the Lorenz example","url":"/sofo-forest/notes/f91cdef2/","tags":["rnn"],"aliases":[]},
@@ -66,7 +66,7 @@ const notes = [{"id":"c67926ee","title":"A Jacobian-vector product in one forwar
 {"id":"16984540","title":"apply and shift: from coordinates to parameters","url":"/sofo-forest/notes/16984540/","tags":["impl"],"aliases":[]},
 {"id":"4da622e8","title":"custom_jvp is where a mark becomes a rule","url":"/sofo-forest/notes/4da622e8/","tags":["rune"],"aliases":[]},
 {"id":"2b74c510","title":"detach says what a rule may capture","url":"/sofo-forest/notes/2b74c510/","tags":["rune"],"aliases":[]},
-{"id":"e089d8e9","title":"gram accumulates ΘΘᵀ one leaf at a time","url":"/sofo-forest/notes/e089d8e9/","tags":["impl"],"aliases":[]},
+{"id":"e089d8e9","title":"gram accumulates ΘᵀΘ one leaf at a time","url":"/sofo-forest/notes/e089d8e9/","tags":["impl"],"aliases":[]},
 {"id":"d99d0704","title":"sketch_jit takes three input trees","url":"/sofo-forest/notes/d99d0704/","tags":["impl"],"aliases":[]},
 {"id":"daf4eb05","title":"vmap names its axis, so a rule can read its lanes","url":"/sofo-forest/notes/daf4eb05/","tags":["rune"],"aliases":[]}];
 const $ = (id) => document.getElementById(id);

@@ -21,10 +21,10 @@ let step (theta : _ P.t) x =
      *@ theta.w)
 ```
 
-With a state $z$ of shape $[n; 3]$, the parameters are $A : [3; 3]$,
+With a batch of $n$ states $z$ of shape $[n; 3]$, the parameters are $A : [3; 3]$,
 $C : [4; 400]$ and $W : [400; 3]$. The skip $z A$ is a learned linear map; the
 nonlinear branch is $op("relu")([z, 1] C) W$. The bias is the appended column of ones,
-not a separate parameter, which is why $C$ has four rows. The initialization sets
+not a separate parameter, hence $C$'s four rows. The initialization sets
 $A = I$ and draws $C$ and $W$ small; $A$ is trained like everything else.
 
 The rollout is a `Rune.scan` over $31 = "horizon" - 1$ zero rows, with the state as
@@ -41,7 +41,9 @@ let forward ~horizon theta x0 =
 
 The rows are zeros because the step ignores them; they exist to give the scan a
 length. The result is the state at step 31, and the objective is
-`Sofo.mse ~w:(scalar_like pred Float.(1. /. of_int horizon)) ~target:xf pred`. The weight is a constant scaling of the loss and of its curvature ([[be8dd3fd|Mean squared error has constant curvature]]).
+`Sofo.mse ~w:(scalar_like pred Float.(1. /. of_int horizon)) ~target:xf pred`. The
+weight is a constant scaling of the loss and of its curvature
+([[be8dd3fd|Mean squared error has constant curvature]]).
 
 Two properties of the step matter for the sketch. Its only nonlinearity is `relu`,
 which is piecewise linear, so the tangent of a step is a step with the same active

@@ -9,10 +9,11 @@ a unit result's tangent map. So <code>Rune.value_and_grad</code> of a function t
 under reverse mode, so the sketch is transparent to a caller who only wants the
 primal and its gradient.</p>
 <p>The other direction also works. A sketch of a function that itself uses <code>Rune.grad</code>
-differentiates through reverse mode in forward mode: <code>test_sketch_of_grad_is_the_batched_hessian</code>
-sketches a prediction that is a gradient, and the sketch's second-order model is
-exact because the loss is quadratic. The composition is not a special case in the
-library; it follows from Rune's rules for differentiating through a gradient.</p>
+differentiates through reverse mode in forward mode:
+<code>test_sketch_of_grad_is_the_batched_hessian</code> sketches a prediction that is a
+gradient, and the sketch's second-order model is exact because the loss is quadratic.
+The composition is not a special case in the library; it follows from Rune's rules
+for differentiating through a gradient.</p>
 <p>Why does this matter? Because it lets the same <code>objective</code> be used by several
 drivers. The Lorenz example trains under <code>Sofo.Optim.sketch_jit</code>, but the same
 <code>objective</code> is the one <code>Rune.value_and_grad</code> differentiates for Adam
