@@ -40,5 +40,5 @@ whitening: without it, the spectrum would be the draw's, not the curvature's
 
 The spectrum also explains why the pseudoinverse is a reasonable alternative
 ([[427a4141|Three ways to invert the damped spectrum]]): the bottom of the spectrum is
-small enough that an undamped inverse would amplify noise, and sending the
-unresolved end to zero is what `Pseudoinverse` does.
+small enough that an undamped inverse would amplify noise, and the damped
+pseudoinverse is what sends the unresolved end to zero.
