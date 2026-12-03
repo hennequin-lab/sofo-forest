@@ -31,7 +31,7 @@ The parameter count is 2809: $400 times 3$ for the hidden-to-output weights, $4 
 the linear skip. A sketch uses $k = 128$, about 4.6% of the parameters.
 
 This is a small task by the paper's standards, chosen so that the whole experiment —
-data generation, SOFO and Adam training at equal wall-clock time, and all nine
+data generation, SOFO and Adam training at equal wall-clock time, and all eight
 figures — runs in about fifteen seconds on a workstation GPU (and under a minute on
 a laptop CPU). It is large enough to show the qualitative facts: SOFO's loss falls
 by four orders of magnitude in the first hundred iterations, Adam needs thousands of

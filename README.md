@@ -1,7 +1,7 @@
 # SOFO — a forest of second-order forward-mode optimization
 
 An [EG](https://github.com/hennequin-lab/eg) vault of 70 densely inter-linked atomic
-notes and 9 vector [Hugin](https://github.com/raven-ml/raven) figures on SOFO —
+notes and 8 vector [Hugin](https://github.com/raven-ml/raven) figures on SOFO —
 sketched second-order optimization with batched forward-mode JVPs — built around
 [`sofo`](https://github.com/hennequin-lab/murder/tree/main/packages/sofo) in the
 [`murder`](https://github.com/hennequin-lab/murder) monorepo.
@@ -33,7 +33,7 @@ eg build --vault .
 ```
 
 Start at **Map of the SOFO forest** (`index`), follow one of the **Four reading
-paths through the forest** (`1d8cfdf8`), or browse all nine drawings in the
+paths through the forest** (`1d8cfdf8`), or browse all eight drawings in the
 **Gallery of figures** (`775e9dc5`).
 
 ## Regenerating the Hugin figures (`src/`)
@@ -81,7 +81,7 @@ One map, one gallery, one index and six trails:
 | the implementation | `impl` | `Sketch.run, walked through` (`5d173704`) |
 | recurrences and Lorenz | `rnn` | `The Lorenz endpoint task` (`e93ffbb2`) |
 
-70 notes, 445 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
+70 notes, 444 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
 batched-JVP primer, the GGN and its little-loss marks, the argument that SOFO suits
 long-horizon RNNs, the Rune primitives that make the implementation possible (and
 the JAX contrast), the driver's lanes, totals and custom effect, and a walk-through

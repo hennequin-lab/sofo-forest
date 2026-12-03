@@ -45,7 +45,6 @@ let color hex =
   | Ok c -> c
   | Error e -> failwith e
 
-let ink = Hugin.Color.black
 let grey = color "#8a8f98"
 let light = color "#d9dde3"
 let blue = color "#2f6fbe"
@@ -958,72 +957,7 @@ let figure_pipeline () =
   in
   save_fig ~w:700. ~h:210. "sofo-pipeline.svg" fig
 
-(* ── Figure 7: k tangent lanes through one pass ──────────────────────────── *)
-
-let figure_lanes () =
-  let stages = [| "state"; "[x, 1]·C"; "relu"; "W"; "prediction" |] in
-  let n_stage = Array.length stages in
-  let lanes = 8 in
-  let width = 1.15 and gap = 0.45 in
-  let x0 s = 1.2 +. (Float.of_int s *. (width +. gap)) in
-  let x_end = x0 (n_stage - 1) +. width in
-  let boxes =
-    List.init n_stage ~f:(fun s ->
-      Hugin.rect
-        ~x:(Hugin.floats [| x0 s |])
-        ~x2:(Hugin.floats [| x0 s +. width |])
-        ~y:(Hugin.floats [| 0. |])
-        ~y2:(Hugin.floats [| Float.of_int lanes |])
-        ~fill:(solid (color "#eef2f7"))
-        ~stroke:(solid light)
-        ())
-  in
-  let lane_lines =
-    List.init lanes ~f:(fun l ->
-      Hugin.line
-        ~x:(Hugin.floats [| 0.6; x_end +. 0.4 |])
-        ~y:(Hugin.floats [| Float.of_int l +. 0.5; Float.of_int l +. 0.5 |])
-        ~stroke:(solid (color "#6f93c4"))
-        ~width:(solid 0.9)
-        ())
-  in
-  let stage_labels =
-    List.init n_stage ~f:(fun s ->
-      Hugin.text
-        ~x:(Hugin.floats [| x0 s +. (width /. 2.) |])
-        ~y:(Hugin.floats [| Float.of_int lanes +. 0.9 |])
-        ~text:(Hugin.const (Hugin.Text.v stages.(s)))
-        ~fill:(solid ink)
-        ())
-  in
-  let annotations =
-    [ Hugin.text
-        ~x:(Hugin.floats [| 0.5 |])
-        ~y:(Hugin.floats [| Float.of_int lanes +. 1.8 |])
-        ~text:(Hugin.const (Hugin.Text.v "k tangent lanes"))
-        ~fill:(solid blue)
-        ()
-    ; Hugin.text
-        ~x:(Hugin.floats [| 3.5 |])
-        ~y:(Hugin.floats [| -0.9 |])
-        ~text:
-          (Hugin.const
-             (Hugin.Text.v "lane i carries the i-th column of Θ; the primal pass is shared"))
-        ~fill:(solid blue)
-        ()
-    ]
-  in
-  let fig =
-    Hugin.layer
-      (List.concat
-         [ boxes; lane_lines; stage_labels; annotations
-         ; [ Hugin.axis ~show:false "x"; Hugin.axis ~show:false "y" ]
-         ])
-    |> Hugin.coord (Hugin.Coord.cartesian ~aspect:0.45 ())
-  in
-  save_fig ~w:680. ~h:260. "jvp-lanes.svg" fig
-
-(* ── Figure 8: memory against the horizon ────────────────────────────────── *)
+(* ── Figure 7: memory against the horizon ────────────────────────────────── *)
 
 let figure_memory () =
   let t = Nx.arange_f Nx.float64 1. 1025. 1. in
@@ -1076,7 +1010,7 @@ let figure_memory () =
   in
   save_fig ~w:520. ~h:300. "bptt-memory.svg" fig
 
-(* ── Figure 9: what one sketch costs ─────────────────────────────────────── *)
+(* ── Figure 8: what one sketch costs ─────────────────────────────────────── *)
 
 let figure_cost () =
   let ks = [ 16; 32; 64; 128; 256 ] in
@@ -1188,7 +1122,6 @@ let () =
   figure_curvature spectra;
   figure_model params0;
   figure_pipeline ();
-  figure_lanes ();
   figure_memory ();
   figure_cost ();
   if !warnings > 0 then Stdio.eprintf "%d figure warning(s)\n%!" !warnings
