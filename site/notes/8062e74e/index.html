@@ -29,8 +29,8 @@ JAX instead keys on the whole axis environment: the name and size of every enclo
 named map, read or not. Rune's key is narrower, and that is what lets a mark ask
 <code>lane_count</code> without raising and without disabling compilation
 (<a class="wikilink" href="/sofo-forest/notes/0a034235/">Rune.jit caches per closure</a>).</p>
-<p>None of this says JAX cannot express batched JVPs — it can, and its <code>jvp</code> of <code>vmap</code>
-is excellent. The claim is narrower: SOFO's API, in which a loss is an ordinary
+<p>None of this says JAX cannot express batched JVPs — it can, and its <code>vmap</code> around
+<code>jvp</code> is excellent. The claim is narrower: SOFO's API, in which a loss is an ordinary
 scalar function that marks its own curvature, is a composition of Rune primitives
 (<a class="wikilink" href="/sofo-forest/notes/98c82330/">The sketch is four nested transformations</a>). In JAX the same algorithm
 would be a different, more explicit program.</p>
