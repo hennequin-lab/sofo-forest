@@ -9,8 +9,9 @@ aliases = []
 # SOFO in one page
 
 One iteration of SOFO is four lines of mathematics. Draw $k$ random directions
-$Theta in RR^(P times k)$; measure the loss, its sketched gradient and its sketched
-curvature along them; solve a damped $k times k$ system; step.
+$Theta in RR^(P times k)$ (which [[8a4ad48d|whitening]] turns into an orthonormal
+basis); measure the loss, its sketched gradient and its sketched curvature along
+them; solve a damped $k times k$ system; step.
 
 ```typst
 C = Theta^top nabla c, quad tilde(G) = Theta^top J^top H J Theta,
@@ -49,15 +50,14 @@ the loop replays them.
 ```ocaml
 let sketch_step = Sofo.Optim.sketch_jit ~k:128 placement Params.ptree Aux.ptree loss in
 let update_step = Sofo.Optim.update_jit placement Params.ptree in
-let out = sketch_step ~key:state.Sofo.Optim.key ~aux data params in
+let out = sketch_step ~key:state.Sofo.Optim.key ~aux:data params in
 let params, state = update_step ~lr:0.3 ~damping:(`Relative_from_top 1e-5) state params out
 ```
 
 [[5d173704|Sketch.run, walked through]] opens the first call;
 [[2b61792b|Optim.state is a key and a counter]] explains why the loop threads one
 state; [[5f59e24f|The solve is eager, the sketch and shift compile]] explains the
-split. The measured instance is [[d48209f0|the Lorenz loop]]: 600 iterations in about
-35 seconds on the host, against 2000 Adam iterations in 6.3 seconds, with a
-validation loss about two orders of magnitude lower
-([[522da868|Reading the Lorenz comparison]], including the caveat that the wall-clock
-ratio is a property of this CPU host).
+split. The measured instance is [[d48209f0|the Lorenz loop]]: on an AMD Radeon AI
+PRO R9700 GPU, 600 iterations take 5.8 seconds (9.6 ms each) and reach a validation
+loss of $6.1 times 10^(-6)$, against 8000 Adam iterations in 5.6 seconds reaching
+$7.3 times 10^(-5)$ ([[522da868|Reading the Lorenz comparison]]).

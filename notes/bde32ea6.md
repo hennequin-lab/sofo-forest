@@ -13,7 +13,7 @@ object the sketch produces. The figure shows the whitened spectrum at five point
 the Lorenz run, sorted and on a log scale, and the two ends of the spectrum against
 the iteration.
 
-![The whitened sketched GGN of the Lorenz network along training. (a) The 128 eigenvalues, sorted, at iterations 0, 10, 50, 200 and 600. (b) The largest and smallest singular values against the iteration.](figures/lorenz-curvature.svg)
+![The whitened sketched GGN of the Lorenz network along training. (a) The 128 eigenvalues, sorted, at iterations 0, 10, 50, 200 and 600. (b) The largest and smallest eigenvalues against the iteration, with the damping floor γ = 10⁻⁵ s_max marked.](figures/lorenz-curvature.svg)
 
 Three things are visible. First, the spectrum is **broad**: the top eigenvalue is
 around $10^3$ and the bottom around $10^(-4)$ at initialization, a condition number

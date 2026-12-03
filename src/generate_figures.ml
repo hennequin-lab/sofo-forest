@@ -8,15 +8,27 @@
    Everything here is generated from source: the Lorenz data is integrated by
    the RK4 below, the two training runs use the same objective, and every
    figure is drawn from the tensors those runs produce. No array is read from
-   disk, so `dune exec ./generate_figures.exe -- -d ../figures` regenerates the
-   whole gallery.
-
-   The run is deliberately small enough for a laptop: 600 SOFO iterations and
-   2000 Adam iterations at the paper's network width, about forty seconds on
-   the host. *)
+   disk, so `dune exec ./generate_figures.exe -- -d ../figures -dev amd`
+   regenerates the whole gallery on an AMD GPU (omit `-dev` for CPU host). *)
 
 open Base
 open Nx
+
+(* ── device selection (mirrors murder/packages/sofo/example/lorenz.ml) ───── *)
+
+let device, kernels, device_label =
+  match Cmdargs.get_string "-dev" with
+  | Some "amd" | Some "AMD" ->
+    let gpu = Rig.open_ (Rig_amd_amdgpu.gpu 0) |> Stdlib.Result.get_ok in
+    let kernels =
+      if Nx_amd.computes_on gpu then Some (module Nx_amd : Nx_kernel.S) else None
+    in
+    gpu, kernels, "AMD GPU"
+  | _ -> Rig.host, None, "host"
+
+module D = (val Nx.devices ?kernels [ device ])
+
+let placement = D.on
 
 (* ── utilities ───────────────────────────────────────────────────────────── *)
 
@@ -205,7 +217,7 @@ let minibatch key n =
   let indices = Rng.permutation ~key total_bs |> slice [ R (0, n) ] in
   let x0 = take ~axis:0 indices (slice [ I 0 ] trajs) in
   let xT = take ~axis:0 indices (slice [ I (horizon - 1) ] trajs) in
-  x0, xT
+  place placement x0, place placement xT
 
 let relu x =
   let zero = scalar_like x 0. in
@@ -221,7 +233,7 @@ module Model = struct
     [@@deriving ptree]
   end
 
-  let ptree : ((Nx.host float32_t, Nx.host) P.t, Nx.host) Nx.Ptree.t =
+  let ptree : ((D.d float32_t, D.d) P.t, D.d) Nx.Ptree.t =
     Nx.Ptree.instantiate (module P)
 
   let init ~d ~d_hidden ~key =
@@ -280,9 +292,18 @@ let objective params (x0, xf) =
   let pred = Model.forward ~horizon params x0 in
   Sofo.mse ~w:(scalar_like pred Float.(1. /. of_int horizon)) ~target:xf pred
 
-let params0 = Model.init ~d ~d_hidden ~key:(Rng.key 42)
+let params0 =
+  Model.init ~d ~d_hidden ~key:(Rng.key 42)
+  |> Nx.Ptree.place (module Model.P) placement
+
 let val_data = minibatch (Rng.key 12345) 1024
-let validate params = item [] (objective params val_data)
+
+let validate_jit =
+  Rune.jit
+    Ptree.(Model.ptree @-> data_ptree @-> returns tensor)
+    objective
+
+let validate params = item [] (validate_jit params val_data)
 
 (* ── training runs ───────────────────────────────────────────────────────── *)
 
@@ -296,28 +317,55 @@ type point =
 type run =
   { name : string
   ; points : point list (* in iteration order *)
-  ; params : (Nx.host float32_t, Nx.host) Model.P.t
+  ; params : (D.d float32_t, D.d) Model.P.t
   }
 
+let is_gpu = not (String.equal device_label "host")
+
 (* One compiled SOFO loop, the shape of `example/lorenz.ml`: a replay of one
-   sketch program per step, an eager k×k solve, a compiled shift. A validation
-   pass every ten iterations keeps the curve smooth without reading the loss
-   on every step. *)
+   sketch program per step, an eager k×k solve, a compiled shift. Warmup runs
+   before the stopwatch so compilation is reported separately, and validation
+   / spectrum snapshots are excluded from training wall-clock time. *)
 let sofo_run ~iters ~lr ~damping ~spectra_at =
   let sketch_step =
-    Sofo.Optim.sketch_jit ~k Nx.Host.on Model.ptree data_ptree objective
+    if is_gpu
+    then
+      Sofo.Optim.sketch_jit
+        ~beam:2
+        ~parallel:8
+        ~k
+        placement
+        Model.ptree
+        data_ptree
+        objective
+    else
+      Sofo.Optim.sketch_jit ~k placement Model.ptree data_ptree objective
   in
-  let update_step = Sofo.Optim.update_jit Nx.Host.on Model.ptree in
+  let update_step = Sofo.Optim.update_jit placement Model.ptree in
   let state = ref (Sofo.Optim.init ~key:(Rng.fold_in (Rng.key 1985) 0) ()) in
   let params = ref params0 in
+  (* Warm up JIT compilation and GPU clocks before timing. *)
+  let t_compile = Unix.gettimeofday () in
+  let () =
+    let data = minibatch (Rng.fold_in (Rng.key 1985) 999999) bs in
+    let p_w = ref !params in
+    let st_w = ref !state in
+    for _ = 1 to 20 do
+      let sk = sketch_step ~key:!st_w.Sofo.Optim.key ~aux:data !p_w in
+      let p', st' = update_step ~lr ~damping !st_w !p_w sk in
+      p_w := p';
+      st_w := st'
+    done;
+    ignore (item [ 0; 0 ] !p_w.a)
+  in
+  Stdio.printf "  sofo compile+warmup: %.2f s\n%!" (Unix.gettimeofday () -. t_compile);
   let points = ref [] in
   let spectra = ref [] in
-  let t0 = Unix.gettimeofday () in
   let whitened_spectrum params =
     let dirs =
       Sofo.Optim.directions
         Model.ptree
-        ~key:(Rng.fold_in (Rng.key 777) !state.Sofo.Optim.step)
+        ~key:(Rng.place placement (Rng.fold_in (Rng.key 777) !state.Sofo.Optim.step))
         ~k
         params
     in
@@ -334,83 +382,116 @@ let sofo_run ~iters ~lr ~damping ~spectra_at =
   in
   if List.mem spectra_at 0 ~equal:Int.equal
   then spectra := (0, whitened_spectrum !params) :: !spectra;
+  let elapsed = ref 0. in
+  let block_start = ref (Unix.gettimeofday ()) in
   for i = 1 to iters do
-    let key_data = Rng.fold_in (Rng.key 1985) !state.Sofo.Optim.step in
+    let key_data = Rng.fold_in (Rng.fold_in (Rng.key 1985) 1) !state.Sofo.Optim.step in
     let data = minibatch key_data bs in
     let sk = sketch_step ~key:!state.Sofo.Optim.key ~aux:data !params in
     let params', state' = update_step ~lr ~damping !state !params sk in
     params := params';
     state := state';
-    if List.mem [ 10; 50; 100; 200; 400; 600 ] i ~equal:Int.equal
-    then
-      Stdio.printf
-        "  sofo %d: train %.4g, val %.4g, %.1f s\n%!"
-        i
-        (item [] sk.Sofo.Optim.loss)
-        (validate !params)
-        (Unix.gettimeofday () -. t0);
     if i % 10 = 0
-    then
+    then (
+      (* Sync device queue by reading loss and updated parameter element. *)
+      let train_loss = item [] sk.Sofo.Optim.loss in
+      ignore (item [ 0; 0 ] !params.a);
+      elapsed := !elapsed +. (Unix.gettimeofday () -. !block_start);
+      let val_loss = validate !params in
+      if List.mem [ 10; 50; 100; 200; 400; 600 ] i ~equal:Int.equal
+      then
+        Stdio.printf
+          "  sofo %d: train %.4g, val %.4g, %.2f s\n%!"
+          i
+          train_loss
+          val_loss
+          !elapsed;
       points :=
         { iter = i
-        ; train = item [] sk.Sofo.Optim.loss
-        ; valid = validate !params
-        ; time = Unix.gettimeofday () -. t0
+        ; train = train_loss
+        ; valid = val_loss
+        ; time = !elapsed
         }
         :: !points;
-    if List.mem spectra_at i ~equal:Int.equal
-    then spectra := (i, whitened_spectrum !params) :: !spectra
+      if List.mem spectra_at i ~equal:Int.equal
+      then spectra := (i, whitened_spectrum !params) :: !spectra;
+      block_start := Unix.gettimeofday ())
   done;
   { name = "SOFO"; points = List.rev !points; params = !params }, List.rev !spectra
 
 let adam_run ~iters ~lr ~name =
   let astate = Vega.adam_ptree Model.ptree in
+  let body params data st =
+    let loss, grads =
+      Rune.value_and_grad Model.ptree (fun p -> objective p data) params
+    in
+    let params, st =
+      Vega.adam_step
+        Model.ptree
+        ~lr:(fun _ -> scalar_like params.a lr)
+        st
+        ~params
+        ~grads
+    in
+    params, (loss, st)
+  in
+  let sig_ =
+    Ptree.(
+      Model.ptree @-> data_ptree @-> astate
+      @-> returns (pair Model.ptree (pair tensor astate)))
+  in
   let step =
-    Rune.jit
-      Ptree.(
-        Model.ptree @-> data_ptree @-> astate
-        @-> returns (pair Model.ptree (pair tensor astate)))
-      (fun params data st ->
-         let loss, grads =
-           Rune.value_and_grad Model.ptree (fun p -> objective p data) params
-         in
-         let params, st =
-           Vega.adam_step
-             Model.ptree
-             ~lr:(fun _ -> scalar_like params.a lr)
-             st
-             ~params
-             ~grads
-         in
-         params, (loss, st))
+    if is_gpu
+    then Rune.jit ~beam:2 ~parallel:8 sig_ body
+    else Rune.jit sig_ body
   in
   let params = ref params0 in
   let st = ref (Vega.adam_init Model.ptree params0) in
+  (* Warm up JIT compilation and GPU clocks before timing. *)
+  let t_compile = Unix.gettimeofday () in
+  let () =
+    let data = minibatch (Rng.fold_in (Rng.key 777) 999999) bs in
+    let p_w = ref !params in
+    let st_w = ref !st in
+    for _ = 1 to 20 do
+      let p', (_, st') = step !p_w data !st_w in
+      p_w := p';
+      st_w := st'
+    done;
+    ignore (item [ 0; 0 ] !p_w.a)
+  in
+  Stdio.printf "  adam compile+warmup: %.2f s\n%!" (Unix.gettimeofday () -. t_compile);
   let points = ref [] in
-  let t0 = Unix.gettimeofday () in
+  let elapsed = ref 0. in
+  let block_start = ref (Unix.gettimeofday ()) in
   for i = 1 to iters do
     let key_data = Rng.fold_in (Rng.key 777) i in
     let data = minibatch key_data bs in
     let params', (loss, st') = step !params data !st in
     params := params';
     st := st';
-    if List.mem [ 100; 500; 1000; 2000 ] i ~equal:Int.equal
-    then
-      Stdio.printf
-        "  adam %d: train %.4g, val %.4g, %.1f s\n%!"
-        i
-        (item [] loss)
-        (validate !params)
-        (Unix.gettimeofday () -. t0);
     if i % 10 = 0
-    then
+    then (
+      let train_loss = item [] loss in
+      ignore (item [ 0; 0 ] !params.a);
+      elapsed := !elapsed +. (Unix.gettimeofday () -. !block_start);
+      let val_loss = validate !params in
+      if List.mem [ 100; 500; 1000; 2000; 5000; 8000 ] i ~equal:Int.equal
+      then
+        Stdio.printf
+          "  adam %d: train %.4g, val %.4g, %.2f s\n%!"
+          i
+          train_loss
+          val_loss
+          !elapsed;
       points :=
         { iter = i
-        ; train = item [] loss
-        ; valid = validate !params
-        ; time = Unix.gettimeofday () -. t0
+        ; train = train_loss
+        ; valid = val_loss
+        ; time = !elapsed
         }
-        :: !points
+        :: !points;
+      block_start := Unix.gettimeofday ())
   done;
   { name; points = List.rev !points; params = !params }
 
@@ -422,10 +503,17 @@ let floats_of f pts =
 (* ── Figure 1: the attractor and one training snippet ────────────────────── *)
 
 let figure_attractor () =
-  let n = 20_000 in
+  let discard = 1000 in
+  let n = 12_000 in
   let xs = Array.create ~len:n 0.
   and zs = Array.create ~len:n 0. in
   let x = ref 1. and y = ref 1. and z = ref 1. in
+  for _ = 0 to discard - 1 do
+    let x', y', z' = lorenz_step (!x, !y, !z) 0.01 in
+    x := x';
+    y := y';
+    z := z'
+  done;
   for i = 0 to n - 1 do
     let x', y', z' = lorenz_step (!x, !y, !z) 0.01 in
     x := x';
@@ -436,7 +524,7 @@ let figure_attractor () =
   done;
   let xs = Nx.create Nx.float64 [| n |] xs
   and zs = Nx.create Nx.float64 [| n |] zs in
-  let snippet = Nx.slice [ Nx.R (0, 800) ] (Nx.stack ~axis:0 [ xs; zs ]) in
+  let snippet = Nx.slice [ Nx.A; Nx.R (0, horizon) ] (Nx.stack ~axis:0 [ xs; zs ]) in
   let sx = Nx.slice [ Nx.I 0 ] snippet and sz = Nx.slice [ Nx.I 1 ] snippet in
   let a =
     Hugin.layer
@@ -450,13 +538,19 @@ let figure_attractor () =
           ~x:(Hugin.num sx)
           ~y:(Hugin.num sz)
           ~stroke:(solid blue)
-          ~width:(solid 1.3)
+          ~width:(solid 2.0)
           ()
       ; Hugin.dot
           ~x:(Hugin.num (Nx.slice [ Nx.I 0 ] sx))
           ~y:(Hugin.num (Nx.slice [ Nx.I 0 ] sz))
           ~fill:(solid blue)
-          ~size:(solid 18.)
+          ~size:(solid 24.)
+          ()
+      ; Hugin.dot
+          ~x:(Hugin.num (Nx.slice [ Nx.I (horizon - 1) ] sx))
+          ~y:(Hugin.num (Nx.slice [ Nx.I (horizon - 1) ] sz))
+          ~fill:(solid orange)
+          ~size:(solid 24.)
           ()
       ; Hugin.axis ~grid:false "x"
       ; Hugin.axis ~grid:false "y"
@@ -492,7 +586,7 @@ let figure_comparison sofo adam =
   let time_of pts = floats_of (fun p -> p.time) pts in
   let method_name = [| "SOFO (k = 128)"; "Adam (lr = 1e-3)" |] in
   let method_scale = Hugin.Scale.band ~name:"method" () in
-  let line ~title_x ~code x ys =
+  let line ?x_scale ~title_x ~code x ys =
     let n = Nx.dim 0 ys in
     let cat =
       Hugin.cat
@@ -501,19 +595,19 @@ let figure_comparison sofo adam =
         (Nx.full Nx.int32 [| n |] (Stdlib.Int32.of_int code))
     in
     Hugin.line
-      ~x:(Hugin.num ~title:title_x (row x))
+      ~x:(Hugin.num ?scale:x_scale ~title:title_x (row x))
       ~y:(Hugin.num ~scale:(lg ~name:"loss" ()) ~title:"validation loss" ys)
       ~stroke:cat
       ~width:(solid 1.2)
       ()
   in
   let a =
+    let iter_scale = lg ~name:"iter" () in
     Hugin.layer
-      [ line ~title_x:"iteration" ~code:0 (iters_of sofo.points) (loss_of sofo.points)
-      ; line ~title_x:"iteration" ~code:1 (iters_of adam.points) (loss_of adam.points)
-      ; Hugin.axis ~grid:true "x"
+      [ line ~x_scale:iter_scale ~title_x:"iteration" ~code:0 (iters_of sofo.points) (loss_of sofo.points)
+      ; line ~x_scale:iter_scale ~title_x:"iteration" ~code:1 (iters_of adam.points) (loss_of adam.points)
+      ; Hugin.axis ~grid:true "iter"
       ; Hugin.axis ~grid:true "loss"
-      ; Hugin.legend ~side:(`Inside `Top_right) "method"
       ]
     |> title "(a) Every iteration"
   in
@@ -523,8 +617,9 @@ let figure_comparison sofo adam =
       ; line ~title_x:"wall-clock time (s)" ~code:1 (time_of adam.points) (loss_of adam.points)
       ; Hugin.axis ~grid:true "x"
       ; Hugin.axis ~grid:true "loss"
+      ; Hugin.legend ~side:(`Inside `Top_right) "method"
       ]
-    |> title "(b) Every second"
+    |> title (Printf.sprintf "(b) Every second (%s)" device_label)
   in
   save_fig ~w:660. ~h:270. "sofo-vs-adam.svg" (Hugin.grid [ [ a; b ] ])
 
@@ -535,11 +630,11 @@ let figure_rollouts sofo adam =
   let idx =
     Nx.arange Nx.int64 (total_bs - n_test) total_bs 1
   in
-  let x0 = take ~axis:0 idx (slice [ I 0 ] trajs) in
+  let x0 = take ~axis:0 idx (slice [ I 0 ] trajs) |> place placement in
   let teacher = take ~axis:1 idx trajs in
   let teacher_roll = Nx.slice [ Nx.R (1, horizon) ] teacher in
-  let ys_sofo = Model.rollout ~horizon sofo.params x0 in
-  let ys_adam = Model.rollout ~horizon adam.params x0 in
+  let ys_sofo = Model.rollout ~horizon sofo.params x0 |> place Nx.Host.on in
+  let ys_adam = Model.rollout ~horizon adam.params x0 |> place Nx.Host.on in
   let states = Nx.stack ~axis:0 [ teacher_roll; ys_sofo; ys_adam ] in
   let steps = Nx.arange_f Nx.float64 1. (Float.of_int horizon) 1. in
   let labels = [| "teacher"; "SOFO"; "Adam" |] in
@@ -547,16 +642,17 @@ let figure_rollouts sofo adam =
   let panel c =
     let ys = Nx.slice [ Nx.A; Nx.A; Nx.I 0; Nx.I c ] states in
     Hugin.layer
-      [ Hugin.line
-          ~x:(Hugin.num ~title:"step" (row steps))
-          ~y:(Hugin.num ~title:coord_labels.(c) ys)
-          ~stroke:(dim_band ~name:"model" labels 0)
-          ~dash:(dim_band ~name:"model" labels 0)
-          ~width:(solid 1.1)
-          ()
-      ; Hugin.axis ~grid:false "x"
-      ; Hugin.axis ~grid:false "y"
-      ]
+      ([ Hugin.line
+           ~x:(Hugin.num ~title:"step" (row steps))
+           ~y:(Hugin.num ~title:coord_labels.(c) ys)
+           ~stroke:(dim_band ~name:"model" labels 0)
+           ~dash:(dim_band ~name:"model" labels 0)
+           ~width:(solid 1.1)
+           ()
+       ; Hugin.axis ~grid:false "x"
+       ; Hugin.axis ~grid:false "y"
+       ]
+       @ if c = 2 then [ Hugin.legend ~side:(`Inside `Top_right) "model" ] else [])
     |> title (Printf.sprintf "(%c) %s" (Stdlib.Char.chr (97 + c)) coord_labels.(c))
   in
   let top = List.init 3 ~f:panel in
@@ -643,6 +739,7 @@ let figure_curvature spectra =
       ; Nx.create Nx.float64 [| List.length spectra |] smin
       ]
   in
+  let gamma_final = 1e-5 *. smax.(Array.length smax - 1) in
   let b =
     Hugin.layer
       [ Hugin.line
@@ -653,12 +750,23 @@ let figure_curvature spectra =
           ~y:
             (Hugin.num
                ~scale:(lg ~name:"sv" ())
-               ~title:"singular value"
+               ~title:"eigenvalue"
                extrema)
           ~stroke:(dim_band ~name:"extremum" [| "s_max"; "s_min" |] 0)
           ~dash:
             (dim_band ~name:"extremum" [| "s_max"; "s_min" |] 0)
           ~width:(solid 1.1)
+          ()
+      ; Hugin.rule
+          ~y:(Hugin.num ~scale:(lg ~name:"sv" ()) (Nx.create Nx.float64 [| 1 |] [| gamma_final |]))
+          ~stroke:(solid grey)
+          ~dash:(solid Hugin.Dash.dotted)
+          ()
+      ; Hugin.text
+          ~x:(Hugin.floats [| 360. |])
+          ~y:(Hugin.num ~scale:(lg ~name:"sv" ()) (Nx.create Nx.float64 [| 1 |] [| gamma_final *. 2.2 |]))
+          ~text:(Hugin.const (Hugin.Text.v "damping γ = 10⁻⁵ s_max"))
+          ~fill:(solid grey)
           ()
       ; Hugin.axis ~grid:true "x"
       ; Hugin.axis ~grid:true "sv"
@@ -671,7 +779,13 @@ let figure_curvature spectra =
 (* ── Figure 5: the second-order model along the step ─────────────────────── *)
 
 let figure_model params =
-  let dirs = Sofo.Optim.directions Model.ptree ~key:(Rng.key 2024) ~k params in
+  let dirs =
+    Sofo.Optim.directions
+      Model.ptree
+      ~key:(Rng.place placement (Rng.key 2024))
+      ~k
+      params
+  in
   let sk =
     Sofo.sketch Model.ptree (fun p -> objective p val_data) params dirs
   in
@@ -705,27 +819,21 @@ let figure_model params =
   let ya = Nx.create Nx.float64 [| Array.length eps |] actual in
   let ym = Nx.create Nx.float64 [| Array.length eps |] model in
   let floor_ = 1e-12 in
+  let curves = Nx.stack ~axis:0 [ ya; Nx.maximum_s ym floor_ ] in
+  let model_labels = [| "actual"; "quadratic model" |] in
   let a =
     Hugin.layer
       [ Hugin.line
-          ~x:(Hugin.num ~title:"step multiplier ε" ex)
-          ~y:(Hugin.num ~scale:(lg ~name:"loss1" ()) ~title:"loss" ya)
-          ~stroke:(solid blue)
-          ~width:(solid 1.3)
-          ()
-      ; Hugin.line
-          ~x:(Hugin.num ex)
-          ~y:
-            (Hugin.num
-               ~scale:(lg ~name:"loss1" ())
-               (Nx.maximum_s ym floor_))
-          ~stroke:(solid orange)
-          ~dash:(solid Hugin.Dash.dashed)
-          ~width:(solid 1.1)
+          ~x:(Hugin.num ~title:"step multiplier ε" (row ex))
+          ~y:(Hugin.num ~scale:(lg ~name:"loss1" ()) ~title:"loss" curves)
+          ~stroke:(dim_band ~name:"curve" model_labels 0)
+          ~dash:(dim_band ~name:"curve" model_labels 0)
+          ~width:(solid 1.2)
           ()
       ; Hugin.rule ~x:(Hugin.floats [| 1. |]) ~dash:(solid Hugin.Dash.dotted) ()
       ; Hugin.axis ~grid:true "x"
       ; Hugin.axis ~grid:true "loss1"
+      ; Hugin.legend ~side:(`Inside `Top_right) "curve"
       ]
     |> title "(a) Loss along the Newton path"
   in
@@ -793,7 +901,7 @@ let figure_pipeline () =
   in
   let fig =
     Hugin.layer
-      [ box 0.00 0.17 0.35 0.75 light "draw Θ" "k × P"
+      [ box 0.00 0.17 0.35 0.75 light "draw Θ" "P × k"
       ; arrow 0.17 0.22 0.55
       ; box 0.22 0.43 0.35 0.75 (color "#e8f0fb") "batched JVP" "one pass, k lanes"
       ; arrow 0.43 0.48 0.55
@@ -801,7 +909,7 @@ let figure_pipeline () =
       ; arrow 0.67 0.72 0.55
       ; box 0.72 0.86 0.35 0.75 (color "#fdf0e3") "solve" "(S + γI)⁻¹"
       ; arrow 0.86 0.91 0.55
-      ; box 0.91 1.00 0.35 0.75 light "shift" "θ − ηΘz"
+      ; box 0.91 1.00 0.35 0.75 (color "#e8f0fb") "shift" "θ − ηΘz"
       ; Hugin.rule
           ~x:(Hugin.floats [| 0.0 |])
           ~x2:(Hugin.floats [| 0.67 |])
@@ -814,21 +922,34 @@ let figure_pipeline () =
           ~y:(Hugin.floats [| 0.10 |])
           ~text:
             (Hugin.const
-               (Hugin.Text.v "Rune.jit: one program, replayed with a fresh key"))
+               (Hugin.Text.v "Rune.jit (sketch): one program, replayed with a fresh key"))
           ~fill:(solid blue)
           ()
       ; Hugin.rule
           ~x:(Hugin.floats [| 0.72 |])
-          ~x2:(Hugin.floats [| 1.0 |])
+          ~x2:(Hugin.floats [| 0.86 |])
           ~y:(Hugin.floats [| 0.20 |])
           ~stroke:(solid orange)
           ~dash:(solid Hugin.Dash.dashed)
           ()
       ; Hugin.text
-          ~x:(Hugin.floats [| 0.86 |])
+          ~x:(Hugin.floats [| 0.79 |])
           ~y:(Hugin.floats [| 0.10 |])
           ~text:(Hugin.const (Hugin.Text.v "eager, O(k³)"))
           ~fill:(solid orange)
+          ()
+      ; Hugin.rule
+          ~x:(Hugin.floats [| 0.91 |])
+          ~x2:(Hugin.floats [| 1.00 |])
+          ~y:(Hugin.floats [| 0.20 |])
+          ~stroke:(solid blue)
+          ~dash:(solid Hugin.Dash.dashed)
+          ()
+      ; Hugin.text
+          ~x:(Hugin.floats [| 0.955 |])
+          ~y:(Hugin.floats [| 0.10 |])
+          ~text:(Hugin.const (Hugin.Text.v "Rune.jit"))
+          ~fill:(solid blue)
           ()
       ; Hugin.axis ~show:false "x"
       ; Hugin.axis ~show:false "y"
@@ -840,7 +961,7 @@ let figure_pipeline () =
 (* ── Figure 7: k tangent lanes through one pass ──────────────────────────── *)
 
 let figure_lanes () =
-  let stages = [| "state"; "C·[z;1]"; "relu"; "W"; "prediction" |] in
+  let stages = [| "state"; "[x, 1]·C"; "relu"; "W"; "prediction" |] in
   let n_stage = Array.length stages in
   let lanes = 8 in
   let width = 1.15 and gap = 0.45 in
@@ -883,11 +1004,11 @@ let figure_lanes () =
         ~fill:(solid blue)
         ()
     ; Hugin.text
-        ~x:(Hugin.floats [| 2.6 |])
+        ~x:(Hugin.floats [| 3.5 |])
         ~y:(Hugin.floats [| -0.9 |])
         ~text:
           (Hugin.const
-             (Hugin.Text.v "lane i carries direction θ_i; the primal pass is shared"))
+             (Hugin.Text.v "lane i carries the i-th column of Θ; the primal pass is shared"))
         ~fill:(solid blue)
         ()
     ]
@@ -931,8 +1052,8 @@ let figure_memory () =
           ~dash:(solid Hugin.Dash.dotted)
           ()
       ; Hugin.text
-          ~x:(Hugin.floats [| 145. |])
-          ~y:(Hugin.floats [| 400. |])
+          ~x:(Hugin.floats [| 215. |])
+          ~y:(Hugin.floats [| 395. |])
           ~text:(Hugin.const (Hugin.Text.v "T = k = 128"))
           ~fill:(solid grey)
           ()
@@ -942,15 +1063,15 @@ let figure_memory () =
           ~text:(Hugin.const (Hugin.Text.v "SOFO: k lanes, no tape"))
           ~fill:(solid blue)
           ()
-      ; Hugin.text
-          ~x:(Hugin.floats [| 620. |])
-          ~y:(Hugin.floats [| 330. |])
-          ~text:(Hugin.const (Hugin.Text.v "BPTT: one activation per step"))
-          ~fill:(solid orange)
-          ()
-      ; Hugin.axis ~grid:true "x"
-      ; Hugin.axis ~grid:true "y"
-      ]
+    ; Hugin.text
+        ~x:(Hugin.floats [| 530. |])
+        ~y:(Hugin.floats [| 330. |])
+        ~text:(Hugin.const (Hugin.Text.v "BPTT: hidden layer saved per step"))
+        ~fill:(solid orange)
+        ()
+    ; Hugin.axis ~grid:true "x"
+    ; Hugin.axis ~grid:true "y"
+    ]
     |> title "Memory against the horizon"
   in
   save_fig ~w:520. ~h:300. "bptt-memory.svg" fig
@@ -959,20 +1080,35 @@ let figure_memory () =
 
 let figure_cost () =
   let ks = [ 16; 32; 64; 128; 256 ] in
+  let batch256 = minibatch (Rng.key 999) bs in
   let times =
     List.map ks ~f:(fun k ->
-      let dirs =
-        Sofo.Optim.directions Model.ptree ~key:(Rng.key 55) ~k params0
+      let sk_step =
+        if is_gpu
+        then
+          Sofo.Optim.sketch_jit
+            ~beam:2
+            ~parallel:8
+            ~k
+            placement
+            Model.ptree
+            data_ptree
+            objective
+        else
+          Sofo.Optim.sketch_jit ~k placement Model.ptree data_ptree objective
       in
-      ignore (Sofo.sketch Model.ptree (fun p -> objective p val_data) params0 dirs);
-      let n = 3 in
+      let key = Rng.key 55 in
+      let w = sk_step ~key ~aux:batch256 params0 in
+      ignore (item [] w.Sofo.Optim.loss);
+      let n = if is_gpu then 40 else 5 in
       let t0 = Unix.gettimeofday () in
-      for _ = 1 to n do
-        ignore
-          (Sofo.sketch Model.ptree (fun p -> objective p val_data) params0 dirs)
+      let last = ref w in
+      for i = 1 to n do
+        last := sk_step ~key:(Rng.fold_in key i) ~aux:batch256 params0
       done;
+      ignore (item [] !last.Sofo.Optim.loss);
       let t = (Unix.gettimeofday () -. t0) /. Float.of_int n *. 1000. in
-      Stdio.printf "  sketch k=%d: %.0f ms\n%!" k t;
+      Stdio.printf "  compiled sketch k=%d (batch %d, %s): %.2f ms\n%!" k bs device_label t;
       t)
   in
   let kx =
@@ -1000,13 +1136,18 @@ let figure_cost () =
       ; Hugin.axis ~grid:true "k"
       ; Hugin.axis ~grid:true "ms"
       ]
-    |> title "One eager sketch (batch 1024, host)"
+    |> title (Printf.sprintf "One compiled sketch (batch %d, %s)" bs device_label)
   in
   save_fig ~w:420. ~h:280. "sketch-cost.svg" fig
 
 (* ── the run ─────────────────────────────────────────────────────────────── *)
 
 let () =
+  Stdio.printf
+    "device: %s (%s, eager kernels: %b)\n%!"
+    device_label
+    (Rig.name device)
+    (Nx.Devices.has_kernels D.v);
   Stdio.printf
     "Lorenz: horizon %d, batch %d, hidden %d, P = %d, k = %d\n%!"
     horizon
@@ -1016,23 +1157,27 @@ let () =
     k;
   let spectra_at = [ 0; 10; 50; 200; 600 ] in
   let sofo, spectra =
-    let t0 = Unix.gettimeofday () in
     let r, s =
       sofo_run ~iters:600 ~lr:0.3 ~damping:(`Relative_from_top 1e-5) ~spectra_at
     in
+    let total_t = (List.last_exn r.points).time in
     Stdio.printf
-      "SOFO: %d iterations in %.1f s, final validation %.3g\n%!"
+      "SOFO: %d iterations in %.2f s (%.2f ms/iter), final validation %.3g\n%!"
       (List.length r.points * 10)
-      (Unix.gettimeofday () -. t0)
+      total_t
+      (total_t /. Float.of_int (List.length r.points * 10) *. 1000.)
       (validate r.params);
     r, s
   in
+  let adam_iters = if is_gpu then 8000 else 2000 in
   let adam =
-    let t0 = Unix.gettimeofday () in
-    let r = adam_run ~iters:2000 ~lr:1e-3 ~name:"Adam" in
+    let r = adam_run ~iters:adam_iters ~lr:1e-3 ~name:"Adam" in
+    let total_t = (List.last_exn r.points).time in
     Stdio.printf
-      "Adam: 2000 iterations in %.1f s, final validation %.3g\n%!"
-      (Unix.gettimeofday () -. t0)
+      "Adam: %d iterations in %.2f s (%.2f ms/iter), final validation %.3g\n%!"
+      adam_iters
+      total_t
+      (total_t /. Float.of_int adam_iters *. 1000.)
       (validate r.params);
     r
   in

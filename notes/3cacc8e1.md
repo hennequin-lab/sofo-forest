@@ -39,12 +39,14 @@ the SVD solve, the damping, the lane contraction and the parameter shift togethe
 
 The identity also says what "exact" means for a nonlinear loss. The sketch is exact
 for the quadratic model inside the subspace, not for the loss; the loss's cubic and
-higher terms are what the model misses, and the figure below shows that error
-growing as the step is scaled past the Newton step. The Newton path's relative model
-error is small near the step and grows away from it, which is the regime the
-algorithm uses.
+higher terms are what the model misses. In the figure below, the quadratic model
+tracks the true loss closely near the current iterate ($epsilon = 0$), but by the
+full Newton step ($epsilon = 1$) it overshoots — predicting a minimum an order of
+magnitude below the true loss, a relative error past 90%. That is why the Lorenz
+loop steps with $eta = 0.3$ rather than $eta = 1$, staying where the quadratic
+approximation still holds ([[d48209f0|The SOFO loop in the Lorenz example]]).
 
-![The second-order model along the Newton path at the initial parameters of the Lorenz network. (a) The measured loss (solid) and the sketch's model (dashed); the dotted line is the full step. (b) The relative error of the model, which is small near the step and grows away from it.](figures/subspace-model.svg)
+![The second-order model along the Newton path at the initial parameters of the Lorenz network. (a) The measured loss (solid) and the sketch's quadratic model (dashed); the dotted line marks the full step ε = 1. (b) The relative error of the model, small near ε = 0 and large by ε = 1.](figures/subspace-model.svg)
 
 The test's value is that it is reference-free: it cannot pass because the sketch and
 the reference make the same mistake. It can only pass if the sketch's own arithmetic

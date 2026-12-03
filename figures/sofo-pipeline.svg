@@ -12,7 +12,7 @@
 <text x="46.577 52.7 56.465 62.08 70.264 73.076" y="37.637" font-family="hfd8a1465292129718" font-size="10" fill="#1a1a1f" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">draw Θ</text>
 </g>
 <g data-id="[0,2]" data-rows="0">
-<text x="51.592 57.08 59.893 66.509 69.321" y="110.087" font-family="hfd8a1465292129718" font-size="10" fill="#8a8f98" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">k × P</text>
+<text x="51.592 57.979 60.791 67.407 70.22" y="110.087" font-family="hfd8a1465292129718" font-size="10" fill="#8a8f98" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">P × k</text>
 </g>
 <g data-id="[1]" data-rows="0 1">
 <path d="M122.3 68.775L156.8 68.775" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="4.8 2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -57,7 +57,7 @@
 <path d="M598.4 68.775L632.9 68.775" fill="none" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="4.8 2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g data-id="[8,0]" data-rows="0">
-<path d="M632.9 126.735L695 126.735L695 10.815L632.9 10.815Z" fill="#d9dde3"/>
+<path d="M632.9 126.735L695 126.735L695 10.815L632.9 10.815Z" fill="#e8f0fb"/>
 <path d="M632.9 126.735L695 126.735L695 10.815L632.9 10.815Z" fill="none" stroke="#8a8f98" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g data-id="[8,1]" data-rows="0">
@@ -70,13 +70,19 @@
 <path d="M5 170.205L467.3 170.205" fill="none" stroke="#2f6fbe" stroke-width="1.5" stroke-dasharray="6 3" stroke-linejoin="round"/>
 </g>
 <g data-id="[10]" data-rows="0">
-<text x="123.489 129.924 135.838 141.746 147.576 150.457 152.879 155.3 158.572 161.453 164.265 170.261 176.17 182 184.812 190.935 194.534 200.53 206.663 210.427 216.043 224.802 227.683 230.496 234.094 239.924 246.047 248.469 253.938 259.363 265.193 271.316 274.129 282.312 284.734 288.005 293.919 296.731 302.346 305.159 308.86 312.459 318.289 323.567 329.48 332.293 337.556 343.191" y="202.823" font-family="hfd8a1465292129718" font-size="10" fill="#2f6fbe" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">Rune.jit: one program, replayed with a fresh key</text>
+<text x="102.849 109.285 115.198 121.106 126.936 129.817 132.239 134.661 137.932 140.745 144.392 149.671 154.934 160.764 163.938 169.651 175.564 179.212 182.092 184.905 190.901 196.809 202.639 205.452 211.575 215.173 221.17 227.302 231.067 236.682 245.442 248.323 251.135 254.734 260.564 266.687 269.109 274.578 280.003 285.833 291.956 294.768 302.952 305.374 308.645 314.558 317.371 322.986 325.798 329.5 333.098 338.928 344.207 350.12 352.932 358.196 363.831" y="202.823" font-family="hfd8a1465292129718" font-size="10" fill="#2f6fbe" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">Rune.jit (sketch): one program, replayed with a fresh key</text>
 </g>
 <g data-id="[11]" data-rows="0">
-<path d="M501.8 170.205L695 170.205" fill="none" stroke="#d1792a" stroke-width="1.5" stroke-dasharray="6 3" stroke-linejoin="round"/>
+<path d="M501.8 170.205L598.4 170.205" fill="none" stroke="#d1792a" stroke-width="1.5" stroke-dasharray="6 3" stroke-linejoin="round"/>
 </g>
 <g data-id="[12]" data-rows="0">
-<text x="569.787 575.714 581.33 587.463 593.293 596.432 599.313 602.126 609.772 613.42 618.908 623.366" y="202.823" font-family="hfd8a1465292129718" font-size="10" fill="#d1792a" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">eager, O(k³)</text>
+<text x="521.487 527.414 533.03 539.163 544.993 548.132 551.013 553.826 561.472 565.12 570.608 575.066" y="202.823" font-family="hfd8a1465292129718" font-size="10" fill="#d1792a" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">eager, O(k³)</text>
+</g>
+<g data-id="[13]" data-rows="0">
+<path d="M632.9 170.205L695 170.205" fill="none" stroke="#2f6fbe" stroke-width="1.5" stroke-dasharray="6 3" stroke-linejoin="round"/>
+</g>
+<g data-id="[14]" data-rows="0">
+<text x="646.408 652.844 658.757 664.665 670.495 673.376 675.798 678.22" y="202.823" font-family="hfd8a1465292129718" font-size="10" fill="#2f6fbe" style="font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'clig' 0,'calt' 0,'rlig' 0,'kern' 0,'ccmp' 0,'locl' 0,'mark' 0,'mkmk' 0" xml:space="preserve">Rune.jit</text>
 </g>
 </g>
 </svg>

@@ -45,15 +45,18 @@ trains a SOFO model and an Adam baseline, and draws the figures and the measured
 curves:
 
 ```sh
-cd src && dune exec ./generate_figures.exe -- -d ../figures
+cd src && dune exec ./generate_figures.exe -- -d ../figures -dev amd
 eg build --full --vault .
 ```
 
-The run takes about a minute on the host: 600 compiled SOFO iterations at
-$k = 128$, 2000 Adam iterations at `lr = 1e-3`, a fixed validation
-batch of 1024 snippets, and the curvature spectra at five checkpoints. Every figure
-is a vector SVG with transparent paper and `currentColor` ink, so `eg build` inlines
-it into the note page and it adapts to both the dark and light themes.
+On an AMD Radeon AI PRO R9700 GPU (`-dev amd`, matching
+`murder/packages/sofo/example/lorenz.ml`), training takes about twelve seconds after
+warmup: 600 compiled SOFO iterations at $k = 128$ (5.8 s, 9.6 ms/iter), 8000 compiled
+Adam iterations at `lr = 1e-3` (5.6 s, 0.69 ms/iter) for an equal wall-clock
+comparison, a fixed validation batch of 1024 snippets, and the curvature spectra at
+five checkpoints. Omit `-dev amd` to run on the CPU host instead. Every figure is a
+vector SVG with transparent paper and `currentColor` ink, so `eg build` inlines it
+into the note page and it adapts to both the dark and light themes.
 
 There is no Python in the vault or in `src/`; the data, the training loops and the
 plots are all OCaml.
@@ -78,7 +81,7 @@ One map, one gallery, one index and six trails:
 | the implementation | `impl` | `Sketch.run, walked through` (`5d173704`) |
 | recurrences and Lorenz | `rnn` | `The Lorenz endpoint task` (`e93ffbb2`) |
 
-70 notes, 436 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
+70 notes, 445 wikilinks, 0 broken links and 0 orphans. The notes cover the JVP and
 batched-JVP primer, the GGN and its little-loss marks, the argument that SOFO suits
 long-horizon RNNs, the Rune primitives that make the implementation possible (and
 the JAX contrast), the driver's lanes, totals and custom effect, and a walk-through
